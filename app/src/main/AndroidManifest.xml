@@ -3,6 +3,8 @@
 
     <application
         android:label="XperiaCircleQS"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/AppTheme"
         android:hasCode="true">
 
@@ -22,6 +24,7 @@
             android:name="xposedscope"
             android:resource="@array/xposed_scope" />
 
+        <!-- 模块设置主界面：始终保持启用，确保隐藏桌面图标后仍可从 LSPosed 进入 -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -29,15 +32,27 @@
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
                 <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />
             </intent-filter>
 
         </activity>
+
+        <!-- 独立的桌面启动器入口别名，供开关动态隐藏/恢复桌面图标 -->
+        <activity-alias
+            android:name=".MainActivityLauncher"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:label="XperiaCircleQS"
+            android:targetActivity=".MainActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+        </activity-alias>
 
     </application>
 </manifest>

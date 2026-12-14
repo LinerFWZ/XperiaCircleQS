@@ -1,8 +1,10 @@
 package io.github.linerfwz.xperiaqs
 
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
@@ -10,7 +12,6 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.View
 import android.view.WindowInsets
 import android.widget.Button
 import android.widget.LinearLayout
@@ -28,6 +29,7 @@ class MainActivity : Activity() {
     private var isUpdatingUi = false
 
     private lateinit var hideLabelsSwitch: Switch
+    private lateinit var hideLauncherIconSwitch: Switch
     private lateinit var cornerSlider: SliderBinding
     private lateinit var sizeSlider: SliderBinding
     private lateinit var marginHSlider: SliderBinding
@@ -200,39 +202,15 @@ class MainActivity : Activity() {
         val tileCard = createCard(cardColor)
         tileCard.addView(sectionTitle("磁贴样式与网格", textPrimary))
 
-        val switchRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = dp(12)
-                bottomMargin = dp(8)
-            }
+        hideLabelsSwitch = addSwitchRow(
+            tileCard,
+            title = "隐藏磁贴文字（纯图标模式）",
+            subtitle = "开启后竖屏自动按列宽锁定 1:1 正方形/正圆",
+            textPrimary = textPrimary,
+            textSecondary = textSecondary
+        ) {
+            if (!isUpdatingUi) saveAndBroadcast()
         }
-        val switchLabelBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        switchLabelBox.addView(TextView(this).apply {
-            text = "隐藏磁贴文字（纯图标模式）"
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            setTextColor(textPrimary)
-        })
-        switchLabelBox.addView(TextView(this).apply {
-            text = "开启后竖屏自动按列宽锁定 1:1 正方形/正圆"
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            setTextColor(textSecondary)
-        })
-        hideLabelsSwitch = Switch(this).apply {
-            setOnCheckedChangeListener { _, _ ->
-                if (!isUpdatingUi) saveAndBroadcast()
-            }
-        }
-        switchRow.addView(switchLabelBox)
-        switchRow.addView(hideLabelsSwitch)
-        tileCard.addView(switchRow)
 
         cornerSlider = addSliderRow(
             tileCard, "磁贴圆角半径", "48 dp 为标准正圆，20~24 dp 呈超椭圆（原厂 8 dp）",
@@ -264,6 +242,23 @@ class MainActivity : Activity() {
             min = 0, max = 48, textPrimary = textPrimary, textSecondary = textSecondary
         )
         container.addView(brightnessCard)
+
+        // 应用与图标设置卡片
+        val appCard = createCard(cardColor)
+        appCard.addView(sectionTitle("模块设置", textPrimary))
+        hideLauncherIconSwitch = addSwitchRow(
+            appCard,
+            title = "在启动器中隐藏图标",
+            subtitle = "隐藏桌面与应用抽屉图标；隐藏后仍可在 LSPosed 管理器点击模块设置打开本界面",
+            textPrimary = textPrimary,
+            textSecondary = textSecondary
+        ) { isChecked ->
+            if (!isUpdatingUi) {
+                setLauncherIconHidden(isChecked)
+                toast(if (isChecked) "已隐藏桌面图标（可从 LSPosed 打开）" else "已恢复桌面图标")
+            }
+        }
+        container.addView(appCard)
 
         // 底部操作按钮
         val actionRow = LinearLayout(this).apply {
@@ -319,7 +314,7 @@ class MainActivity : Activity() {
             ).apply { bottomMargin = dp(8) }
         })
 
-        // 载入当前已保存配置
+        // 载入当前已保存配置与桌面图标状态
         loadConfigToUi(PrefsContract.QsConfig.fromPrefs(prefs))
         setContentView(scrollView)
     }
@@ -336,6 +331,27 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun launcherAliasComponent(): ComponentName =
+        ComponentName(this, "$packageName.MainActivityLauncher")
+
+    private fun isLauncherIconHidden(): Boolean {
+        val state = packageManager.getComponentEnabledSetting(launcherAliasComponent())
+        return state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+    }
+
+    private fun setLauncherIconHidden(hidden: Boolean) {
+        val newState = if (hidden) {
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        } else {
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        }
+        packageManager.setComponentEnabledSetting(
+            launcherAliasComponent(),
+            newState,
+            PackageManager.DONT_KILL_APP
+        )
+    }
+
     private fun readConfigFromUi(): PrefsContract.QsConfig = PrefsContract.QsConfig(
         hideLabels = hideLabelsSwitch.isChecked,
         tileCornerRadiusDp = cornerSlider.value,
@@ -349,6 +365,7 @@ class MainActivity : Activity() {
     private fun loadConfigToUi(config: PrefsContract.QsConfig) {
         isUpdatingUi = true
         hideLabelsSwitch.isChecked = config.hideLabels
+        hideLauncherIconSwitch.isChecked = isLauncherIconHidden()
         cornerSlider.value = config.tileCornerRadiusDp
         sizeSlider.value = config.tileSizeDp
         marginHSlider.value = config.tileMarginHorizontalDp
@@ -416,6 +433,54 @@ class MainActivity : Activity() {
             }
             setOnClickListener { onClick() }
         }
+
+    private fun addSwitchRow(
+        parent: LinearLayout,
+        title: String,
+        subtitle: String,
+        textPrimary: Int,
+        textSecondary: Int,
+        onToggle: (Boolean) -> Unit
+    ): Switch {
+        val switchRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(12)
+                bottomMargin = dp(4)
+            }
+        }
+        val labelBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(10)
+            }
+        }
+        labelBox.addView(TextView(this).apply {
+            text = title
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextColor(textPrimary)
+        })
+        labelBox.addView(TextView(this).apply {
+            text = subtitle
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTextColor(textSecondary)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(2) }
+        })
+        val sw = Switch(this).apply {
+            setOnCheckedChangeListener { _, checked -> onToggle(checked) }
+        }
+        switchRow.addView(labelBox)
+        switchRow.addView(sw)
+        parent.addView(switchRow)
+        return sw
+    }
 
     private fun addSliderRow(
         parent: LinearLayout,

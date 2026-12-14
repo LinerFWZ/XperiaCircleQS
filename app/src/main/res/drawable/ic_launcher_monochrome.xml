@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 主题单色图标：顶部亮度条 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M37.5,30.5L70.5,30.5A3.5,3.5 0,0 1,74 34A3.5,3.5 0,0 1,70.5 37.5L37.5,37.5A3.5,3.5 0,0 1,34 34A3.5,3.5 0,0 1,37.5 30.5Z" />
+
+    <!-- 上排两个实心正圆磁贴 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M43,44.3A8.2,8.2 0,1 1,43 60.7A8.2,8.2 0,1 1,43 44.3Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M65,44.3A8.2,8.2 0,1 1,65 60.7A8.2,8.2 0,1 1,65 44.3Z" />
+
+    <!-- 下排两个描边正圆磁贴（区分开启/关闭态） -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.8"
+        android:pathData="M43,66.2A6.8,6.8 0,1 1,43 79.8A6.8,6.8 0,1 1,43 66.2Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.8"
+        android:pathData="M65,66.2A6.8,6.8 0,1 1,65 79.8A6.8,6.8 0,1 1,65 66.2Z" />
+</vector>
