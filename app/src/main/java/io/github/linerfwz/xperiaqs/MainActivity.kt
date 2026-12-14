@@ -123,8 +123,7 @@ class MainActivity : Activity() {
         }
         container.addView(TextView(this).apply {
             text = if (worldReadableActive) {
-                "LSPosed 已就绪（New XSharedPreferences 已开启）
-拖动滑块松手后自动实时应用到系统界面"
+                "LSPosed 已就绪（New XSharedPreferences 已开启）\n拖动滑块松手后自动实时应用到系统界面"
             } else {
                 "未检测到模块激活状态：请先在 LSPosed 启用 XperiaCircleQS（勾选系统界面）并重新打开本页面"
             }
